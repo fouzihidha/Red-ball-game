@@ -1,186 +1,379 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ball Catch Game</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Red Ball Drop</title>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
-      margin: 0;
-      background: #111;
-      color: white;
-      text-align: center;
-      font-family: sans-serif;
+      background: #111827;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
       overflow: hidden;
+      touch-action: none;
     }
+
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      right: 68px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: bold;
+      z-index: 50;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+
+    #settingsBtn {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      font-size: 22px;
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      z-index: 100;
+    }
+
     canvas {
-      background: #222;
+      background: linear-gradient(180deg, #1f2937, #0f172a);
       display: block;
-      margin: 10px auto;
-      border: 2px solid #00ffcc;
+      width: 100vw;
+      height: 100vh;
     }
+
+    /* Overlay & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .hidden { display: none !important; }
+
+    .card {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 16px;
+      padding: 24px;
+      width: 85%;
+      max-width: 320px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .card h1, .card h2 { margin-bottom: 12px; color: #f87171; }
+    .card p { margin-bottom: 14px; font-size: 15px; color: #d1d5db; }
+
+    .btn {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.secondary { background: #374151; }
+
+    .control-row {
+      margin: 16px 0;
+      text-align: left;
+    }
+    .control-row label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    input[type="range"] { width: 100%; }
   </style>
 </head>
 <body>
-  <h2>Score: <span id="score">0</span></h2>
-  <canvas id="gameCanvas" width="320" height="450"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud">
+    <span>Score: <span id="scoreText">0</span></span>
+    <span>Level: <span id="levelText">1</span></span>
+    <span>Best: <span id="bestText">0</span></span>
+  </div>
+  <button id="settingsBtn" onclick="openSettings()">⚙️</button>
+
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Start Screen -->
+  <div id="startScreen" class="overlay">
+    <div class="card">
+      <h1>Red Ball Drop</h1>
+      <p>Basket-a Left / Right move panni red ball-a catch pannunga. Every 10 points-ku new level!</p>
+      <button class="btn" onclick="startGame()">Play Game</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameOverScreen" class="overlay hidden">
+    <div class="card">
+      <h2>Game Over!</h2>
+      <p>Score: <strong id="finalScore">0</strong><br/>Level Reached: <strong id="finalLevel">1</strong></p>
+      <button class="btn" onclick="startGame()">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Settings Menu -->
+  <div id="settingsModal" class="overlay hidden">
+    <div class="card">
+      <h2>Settings</h2>
+      <div class="control-row">
+        <label>
+          <span>Sound ON / OFF</span>
+          <input type="checkbox" id="soundToggle" checked />
+        </label>
+      </div>
+      <div class="control-row">
+        <label>
+          <span>Volume</span>
+          <span id="volValue">50%</span>
+        </label>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.5" />
+      </div>
+      <button class="btn" onclick="closeSettings()">Save & Resume</button>
+    </div>
+  </div>
 
   <script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const scoreText = document.getElementById("score");
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // HUD & UI elements
+    const scoreText = document.getElementById('scoreText');
+    const levelText = document.getElementById('levelText');
+    const bestText = document.getElementById('bestText');
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const finalScore = document.getElementById('finalScore');
+    const finalLevel = document.getElementById('finalLevel');
+    const settingsModal = document.getElementById('settingsModal');
+    const soundToggle = document.getElementById('soundToggle');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volValue = document.getElementById('volValue');
+
+    // Audio & Settings (Offline Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let soundEnabled = true;
+    let gameVolume = 0.5;
+
+    soundToggle.addEventListener('change', (e) => {
+      soundEnabled = e.target.checked;
+    });
+
+    volumeSlider.addEventListener('input', (e) => {
+      gameVolume = parseFloat(e.target.value);
+      volValue.textContent = Math.round(gameVolume * 100) + '%';
+    });
+
+    function playSound(freq, duration, type = 'sine') {
+      if (!soundEnabled || gameVolume === 0) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(gameVolume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // Game State
     let score = 0;
-    let basketX = 120;
-    let ballX = Math.random() * 290 + 15;
-    let ballY = 0;
-    let ballSpeed = 4;
+    let level = 1;
+    let highScore = parseInt(localStorage.getItem('redBallBest') || '0', 10);
+    let gameRunning = false;
+    let paused = false;
+    let animationId;
 
-    // Mobile touch control
-    canvas.addEventListener("touchmove", function(e) {
-      let touch = e.touches[0];
-      let rect = canvas.getBoundingClientRect();
-      basketX = touch.clientX - rect.left - 40;
-      e.preventDefault();
+    bestText.textContent = highScore;
+
+    // Player Basket
+    const paddle = {
+      width: 90,
+      height: 16,
+      x: canvas.width / 2 - 45,
+      y: canvas.height - 60
+    };
+
+    // Ball
+    const ball = {
+      x: canvas.width / 2,
+      y: -20,
+      radius: 16,
+      speed: 4
+    };
+
+    function resetBall() {
+      ball.x = Math.random() * (canvas.width - ball.radius * 2) + ball.radius;
+      ball.y = -ball.radius;
+      // Level increases speed
+      ball.speed = 4 + (level - 1) * 1.1;
+    }
+
+    function updateLevel() {
+      const newLevel = Math.floor(score / 10) + 1;
+      if (newLevel > level) {
+        level = newLevel;
+        levelText.textContent = level;
+        // Shrink paddle slightly on higher levels (min 55px)
+        paddle.width = Math.max(55, 90 - (level - 1) * 5);
+        playSound(880, 0.25, 'triangle'); // Level up sound
+      }
+    }
+
+    function startGame() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      score = 0;
+      level = 1;
+      paddle.width = 90;
+      paddle.x = canvas.width / 2 - paddle.width / 2;
+      paddle.y = canvas.height - 60;
+      scoreText.textContent = score;
+      levelText.textContent = level;
+      resetBall();
+
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      settingsModal.classList.add('hidden');
+      gameRunning = true;
+      paused = false;
+
+      cancelAnimationFrame(animationId);
+      gameLoop();
+    }
+
+    function openSettings() {
+      if (gameRunning) paused = true;
+      settingsModal.classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      settingsModal.classList.add('hidden');
+      if (gameRunning) {
+        paused = false;
+        gameLoop();
+      }
+    }
+
+    function endGame() {
+      gameRunning = false;
+      playSound(180, 0.45, 'sawtooth'); // Game over sound
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('redBallBest', highScore);
+        bestText.textContent = highScore;
+      }
+      finalScore.textContent = score;
+      finalLevel.textContent = level;
+      gameOverScreen.classList.remove('hidden');
+    }
+
+    // Touch & Mouse Controls
+    function movePaddle(clientX) {
+      if (!gameRunning || paused) return;
+      paddle.x = clientX - paddle.width / 2;
+      if (paddle.x < 0) paddle.x = 0;
+      if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+    }
+
+    canvas.addEventListener('touchmove', (e) => {
+      movePaddle(e.touches[0].clientX);
+    }, { passive: true });
+
+    canvas.addEventListener('mousemove', (e) => {
+      movePaddle(e.clientX);
     });
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Basket (Green box)
-      ctx.fillStyle = "#00ffcc";
-      ctx.fillRect(basketX, 410, 80, 15);
-
-      // Falling Ball (Red circle)
-      ctx.fillStyle = "#ff4444";
+      // Draw Red Ball
       ctx.beginPath();
-      ctx.arc(ballX, ballY, 12, 0, Math.PI * 2);
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      const grad = ctx.createRadialGradient(ball.x - 5, ball.y - 5, 2, ball.x, ball.y, ball.radius);
+      grad.addColorStop(0, '#fca5a5');
+      grad.addColorStop(1, '#dc2626');
+      ctx.fillStyle = grad;
       ctx.fill();
+      ctx.closePath();
 
-      ballY += ballSpeed;
-
-      // Catch check
-      if (ballY > 400 && ballY < 425 && ballX > basketX && ballX < basketX + 80) {
-        score++;
-        scoreText.innerText = score;
-        ballY = 0;
-        ballX = Math.random() * 290 + 15;
-        ballSpeed += 0.2; // Speed increase aagum
-      }
-
-      // Miss pannina reset aagum
-      if (ballY > canvas.height) {
-        alert("Game Over! Un Score: " + score);
-        score = 0;
-        ballSpeed = 4;
-        scoreText.innerText = score;
-        ballY = 0;
-        ballX = Math.random() * 290 + 15;
-      }
-
-      requestAnimationFrame(draw);
+      // Draw Basket / Paddle
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, 8);
+      ctx.fill();
+      ctx.closePath();
     }
 
+    function gameLoop() {
+      if (!gameRunning || paused) return;
+
+      ball.y += ball.speed;
+
+      // Catch check
+      if (
+        ball.y + ball.radius >= paddle.y &&
+        ball.y - ball.radius <= paddle.y + paddle.height &&
+        ball.x >= paddle.x - ball.radius / 2 &&
+        ball.x <= paddle.x + paddle.width + ball.radius / 2
+      ) {
+        score++;
+        scoreText.textContent = score;
+        playSound(600, 0.1, 'sine'); // Catch sound
+        updateLevel();
+        resetBall();
+      }
+
+      // Miss check (Game Over)
+      if (ball.y - ball.radius > canvas.height) {
+        endGame();
+        return;
+      }
+
+      draw();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    // Initial background draw
     draw();
   </script>
 </body>
-</html>
-  <!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ball Catch Game</title>
-  <style>
-    body {
-      margin: 0;
-      background: #111;
-      color: white;
-      text-align: center;
-      font-family: sans-serif;
-      overflow: hidden;
-    }
-    canvas {
-      background: #222;
-      display: block;
-      margin: 10px auto;
-      border: 2px solid #00ffcc;
-    }
-  </style>
-</head>
-<body>
-  <h2>Score: <span id="score">0</span></h2>
-  <canvas id="gameCanvas" width="320" height="450"></canvas>
-
-  <script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const scoreText = document.getElementById("score");
-
-    let score = 0;
-    let basketX = 120;
-    let ballX = Math.random() * 290 + 15;
-    let ballY = 0;
-    let ballSpeed = 4;
-
-    // Mobile touch control
-    canvas.addEventListener("touchmove", function(e) {
-      let touch = e.touches[0];
-      let rect = canvas.getBoundingClientRect();
-      basketX = touch.clientX - rect.left - 40;
-      e.preventDefault();
-    });
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Basket (Green box)
-      ctx.fillStyle = "#00ffcc";
-      ctx.fillRect(basketX, 410, 80, 15);
-
-      // Falling Ball (Red circle)
-      ctx.fillStyle = "#ff4444";
-      ctx.beginPath();
-      ctx.arc(ballX, ballY, 12, 0, Math.PI * 2);
-      ctx.fill();
-
-      ballY += ballSpeed;
-
-      // Catch check
-      if (ballY > 400 && ballY < 425 && ballX > basketX && ballX < basketX + 80) {
-        score++;
-        scoreText.innerText = score;
-        ballY = 0;
-        ballX = Math.random() * 290 + 15;
-        ballSpeed += 0.2; // Speed increase aagum
-      }
-
-      // Miss pannina reset aagum
-      if (ballY > canvas.height) {
-        alert("Game Over! Un Score: " + score);
-        score = 0;
-        ballSpeed = 4;
-        scoreText.innerText = score;
-        ballY = 0;
-        ballX = Math.random() * 290 + 15;
-      }
-
-      requestAnimationFrame(draw);
-    }
-
-    draw();
-  </script>
-</body>
-</html>
-
-<html>
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title></title>
-</head>
-
-<body>
-  
-</body>
-
 </html>
