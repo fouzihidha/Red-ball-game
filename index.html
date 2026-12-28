@@ -2,378 +2,750 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Red Ball Drop</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body {
-      background: #111827;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
       color: #fff;
       font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
       overflow: hidden;
-      touch-action: none;
     }
 
     #hud {
       position: fixed;
-      top: 12px;
-      left: 14px;
-      right: 68px;
+      top: 10px;
+      left: 12px;
+      right: 150px;
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
       align-items: center;
-      font-size: 16px;
+      font-size: 13px;
       font-weight: bold;
-      z-index: 50;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+      z-index: 20;
+      pointer-events: none;
     }
 
-    #settingsBtn {
+    #bonusBanner {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #eab308, #f97316);
+      color: #111827;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .top-btns {
       position: fixed;
       top: 10px;
-      right: 12px;
-      font-size: 22px;
-      background: rgba(255, 255, 255, 0.15);
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 40;
+    }
+
+    .icon-btn {
+      font-size: 18px;
+      background: rgba(255,255,255,0.2);
       color: #fff;
-      border: none;
+      border: 1px solid rgba(255,255,255,0.3);
       border-radius: 50%;
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       cursor: pointer;
-      z-index: 100;
     }
 
     canvas {
-      background: linear-gradient(180deg, #1f2937, #0f172a);
       display: block;
       width: 100vw;
       height: 100vh;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      touch-action: none;
     }
 
-    /* Overlay & Modals */
     .overlay {
       position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.82);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 200;
+      z-index: 100;
+      padding: 16px;
     }
+
     .hidden { display: none !important; }
 
     .card {
-      background: #1f2937;
-      border: 1px solid #374151;
+      background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 16px;
-      padding: 24px;
-      width: 85%;
-      max-width: 320px;
+      padding: 20px;
+      width: 100%;
+      max-width: 340px;
       text-align: center;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      max-height: 88vh;
+      overflow-y: auto;
     }
 
-    .card h1, .card h2 { margin-bottom: 12px; color: #f87171; }
-    .card p { margin-bottom: 14px; font-size: 15px; color: #d1d5db; }
+    .card h1, .card h2 { margin-bottom: 10px; color: #f87171; }
+    .card p { margin-bottom: 12px; font-size: 14px; color: #cbd5e1; line-height: 1.45; }
 
     .btn {
+      display: block;
+      width: 100%;
       background: #ef4444;
       color: #fff;
       border: none;
-      padding: 12px 24px;
+      padding: 13px 18px;
       border-radius: 10px;
       font-size: 16px;
       font-weight: bold;
-      cursor: pointer;
-      width: 100%;
       margin-top: 8px;
+      cursor: pointer;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn.secondary { background: #374151; }
+    .btn.secondary { background: #334155; }
+    .btn.gold { background: #eab308; color: #111827; }
+    .btn.cyan { background: #06b6d4; color: #0f172a; }
+    .btn.green { background: #22c55e; color: #fff; }
 
-    .control-row {
-      margin: 16px 0;
-      text-align: left;
+    .btn, .icon-btn, button {
+      touch-action: manipulation;
+      pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
     }
+
+    .control-row { margin: 14px 0; text-align: left; }
     .control-row label {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 15px;
-      margin-bottom: 8px;
+      font-size: 14px;
+      margin-bottom: 6px;
     }
     input[type="range"] { width: 100%; }
+
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      text-align: left;
+    }
+    .shop-item.vip { border-color: #eab308; }
+    .shop-info { display: flex; align-items: center; gap: 
+10px; }
+    .swatch { width: 32px; height: 14px; border-radius: 6px; display: inline-block; }
+    .shop-item button {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      font-weight: bold;
+      font-size: 12px;
+      min-width: 74px;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Top HUD -->
   <div id="hud">
     <span>Score: <span id="scoreText">0</span></span>
-    <span>Level: <span id="levelText">1</span></span>
-    <span>Best: <span id="bestText">0</span></span>
+    <span>Lv: <span id="levelText">1</span>/1000</span>
+    <span id="livesText">❤️❤️❤️</span>
+    <span>🪙 <span id="coinsText">0</span></span>
+    <span>💎 <span id="diamondsText">0</span></span>
   </div>
-  <button id="settingsBtn" onclick="openSettings()">⚙️</button>
 
-  <!-- Game Canvas -->
+  <div id="bonusBanner" class="hidden">🎉 BONUS LEVEL! (<span id="bonusTimer">15</span>s)</div>
+
+  <div class="top-btns">
+    <button type="button" class="icon-btn" id="pauseBtn" onclick="togglePause()">⏸️</button>
+    <button type="button" class="icon-btn" onclick="openShop()">🛒</button>
+    <button type="button" class="icon-btn" onclick="openSettings()">⚙️</button>
+  </div>
+
   <canvas id="gameCanvas"></canvas>
 
   <!-- Start Screen -->
   <div id="startScreen" class="overlay">
     <div class="card">
       <h1>Red Ball Drop</h1>
-      <p>Basket-a Left / Right move panni red ball-a catch pannunga. Every 10 points-ku new level!</p>
-      <button class="btn" onclick="startGame()">Play Game</button>
+      <p>
+        🔴 Red = <strong>+2 Coins</strong> | 🟡 Gold = <strong>+10 Coins</strong><br/>
+        💎 Diamond = Revive / VIP<br/>
+        🎉 Every 10 Levels = Bonus Level!
+      </p>
+      <p>Best Score: <strong id="startBest">0</strong></p>
+      <button type="button" class="btn" onclick="startGame()">Play Game</button>
+      <button type="button" class="btn gold" onclick="openShop()">🛒 Basket & VIP Shop</button>
     </div>
   </div>
 
-  <!-- Game Over Screen -->
+  <!-- Game Over -->
   <div id="gameOverScreen" class="overlay hidden">
     <div class="card">
       <h2>Game Over!</h2>
-      <p>Score: <strong id="finalScore">0</strong><br/>Level Reached: <strong id="finalLevel">1</strong></p>
-      <button class="btn" onclick="startGame()">Play Again</button>
+      <p>
+        Score: <strong id="finalScore">0</strong> | Best: <strong id="finalBest">0</strong><br/>
+        Level: <strong id="finalLevel">1</strong> / 1000
+      </p>
+      <button type="button" id="reviveBtn" class="btn cyan hidden" onclick="reviveGame()">💎 1 Diamond Revive</button>
+      <button type="button" class="btn" onclick="startGame()">Play Again</button>
+      <button type="button" class="btn gold" onclick="openShop()">🛒 Basket & VIP Shop</button>
+      <button type="button" class="btn secondary" onclick="goHome()">🏠 Home</button>
     </div>
   </div>
 
-  <!-- Settings Menu -->
+  <!-- Victory -->
+  <div id="victoryScreen" class="overlay hidden">
+    <div class="card">
+      <h2 style="color:#facc15;">🏆 LEVEL 1000 CHAMPION!</h2>
+      <p>Bonus: <strong>+500 🪙 & +10 💎</strong></p>
+      <button type="button" class="btn green" onclick="startGame()">Play Again</button>
+      <button type="button" class="btn secondary" onclick="goHome()">🏠 Home</button>
+    </div>
+  </div>
+
+  <!-- Shop -->
+  <div id="shopModal" class="overlay hidden">
+    <div class="card">
+      <h2>🛒 Basket & VIP Shop</h2>
+      <p>🪙 <strong id="shopCoins">0</strong> | 💎 <strong id="shopDiamonds">0</strong></p>
+      <div id="shopList"></div>
+      <button type="button" class="btn secondary" onclick="closeShop()">Back</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
   <div id="settingsModal" class="overlay hidden">
     <div class="card">
-      <h2>Settings</h2>
+      <h2>⚙️ Settings</h2>
       <div class="control-row">
-        <label>
-          <span>Sound ON / OFF</span>
-          <input type="checkbox" id="soundToggle" checked />
-        </label>
+        <label><span>Sound ON/OFF</span><input type="checkbox" id="soundToggle" checked /></label>
       </div>
       <div class="control-row">
-        <label>
-          <span>Volume</span>
-          <span id="volValue">50%</span>
-        </label>
+        <label><span>Music ON/OFF</span><input type="checkbox" id="musicToggle" checked /></label>
+      </div>
+      <div class="control-row">
+        <label><span>Volume</span><span id="volValue">50%</span></label>
         <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.5" />
       </div>
-      <button class="btn" onclick="closeSettings()">Save & Resume</button>
+      <div class="control-row">
+        <label><span>Vibration ON/OFF</span><input type="checkbox" id="vibeToggle" checked /></label>
+      </div>
+      <button type="button" class="btn green" onclick="closeSettings()">▶️ Resume</button>
+      <button type="button" class="btn gold" onclick="startGame()">🔄 Restart Game</button>
+      <button type="button" class="btn secondary" onclick="goHome()">🏠 Home</button>
+      <button type="button" class="btn secondary" style="color:#f87171;" onclick="resetAllData()">🗑️ Reset Progress</button>
     </div>
   </div>
 
   <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    var canvas = document.getElementById('gameCanvas');
+    var ctx = canvas.getContext('2d');
+    var MAX_LEVEL = 1000;
+
+    var coins = 0, diamonds = 0, highScore = 0;
+    var unlockedBaskets = ['classic'];
+    var equippedBasket = 'classic';
+
+    try {
+      coins = parseInt(localStorage.getItem('rbd_coins') || '0', 10) || 0;
+      diamonds = parseInt(localStorage.getItem('rbd_diamonds') || '0', 10) || 0;
+      highScore = parseInt(localStorage.getItem('rbd_best') || '0', 10) || 0;
+      var savedB = localStorage.getItem('rbd_baskets');
+      if (savedB) unlockedBaskets = JSON.parse(savedB);
+      var savedEq = localStorage.getItem('rbd_equipped');
+      if (savedEq) equippedBasket = savedEq;
+    } catch (e) {}
+
+    var BASKETS = [
+      { id: 'classic', name: 'Classic Blue', color: '#38bdf8', costType: 'coin', cost: 0, widthBonus: 0, vip: false },
+      { id: 'fire', name: 'Fire Orange', color: '#f97316', costType: 'coin', cost: 30, widthBonus: 6, vip: false },
+      { id: 'emerald', name: 'Emerald Green', color: '#22c55e', costType: 'coin', cost: 60, widthBonus: 10, vip: false },
+      { id: 'gold', name: 'Gold Royal', color: '#facc15', costType: 'coin', cost: 100, widthBonus: 14, vip: false },
+      { id: 'neon', name: 'Neon Cyan', color: '#22d3ee', costType: 'coin', cost: 180, widthBonus: 18, vip: false },
+      { id: 'lava', name: 'Lava Red', color: '#ef4444', costType: 'coin', cost: 250, widthBonus: 22, vip: false },
+      { id: 'galaxy', name: 'Galaxy Purple', color: '#a855f7', costType: 'coin', cost: 400, widthBonus: 26, vip: false },
+      { id: 'diamond', name: 'Diamond VIP', color: 'rainbow', costType: 'diamond', cost: 5, widthBonus: 32, vip: true },
+      { id: 'king', name: 'King Crown VIP', color: '#fde047', costType: 'diamond', cost: 12, widthBonus: 42, vip: true },
+      { id: 'trophy', name: 'Legendary Cup 🏆', color: '#facc15', costType: 'diamond', cost: 20, widthBonus: 50, vip: true, style: 'cup' },
+      { id: 'mech', name: 'Cyber Mech 🤖', color: '#38bdf8', costType: 'diamond', cost: 30, widthBonus: 56, vip: true, style: 'mech' },
+      { id: 'dragon', name: 'Dragon Lord 🐉', color: '#ef4444', costType: 'diamond', cost: 45, widthBonus: 65, vip: true, style: 'dragon' }
+    ];
+
+    var soundEnabled = true, musicEnabled = true, gameVolume = 0.5, vibeEnabled = true;
+    var audioCtx = null;
+    var bgmTimer = null;
+    var bgmStep = 0;
+    var bgmNotes = [261.6, 329.6, 392.0, 523.2, 392.0, 329.6, 293.7, 349.2, 440.0, 523.2, 440.0, 349.2];
+
+    function startBGM() {
+      if (!musicEnabled || !soundEnabled || bgmTimer) return;
+      bgmTimer = setInterval(function () {
+        if (!gameRunning || paused || !musicEnabled || !soundEnabled || gameVolume === 0) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = bgmNotes[bgmStep % bgmNotes.length];
+          gain.gain.value = gameVolume * 0.12;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.18);
+          bgmStep++;
+        } catch (e) {}
+      }, 240);
+    }
+
+    function stopBGM() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function playSound(freq, dur) {
+      if (!soundEnabled || gameVolume === 0) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = gameVolume;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function vibrate(ms) {
+      try { if (vibeEnabled && navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem('rbd_coins', coins);
+        localStorage.setItem('rbd_diamonds', diamonds);
+        localStorage.setItem('rbd_best', highScore);
+        localStorage.setItem('rbd_baskets', JSON.stringify(unlockedBaskets));
+        localStorage.setItem('rbd_equipped', equippedBasket);
+      } catch (e) {}
+      updateUI();
+    }
+
+    function updateUI() {
+      document.getElementById('coinsText').textContent = coins;
+      document.getElementById('diamondsText').textContent = diamonds;
+      document.getElementById('shopCoins').textContent = coins;
+      document.getElementById('shopDiamonds').textContent = diamonds;
+      document.getElementById('startBest').textContent = highScore;
+    }
+
+    var score = 0, level = 1, lives = 3;
+    var gameRunning = false, paused = false, animId = null;
+    var items = [], spawnTimer = 0;
+    var bonusActive = false, bonusFrames = 0, triggeredBonus = [];
+
+    var paddle = { width: 92, height: 16, x: 100, y: 400 };
 
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      paddle.y = canvas.height - 64;
+      if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
     }
     window.addEventListener('resize', resize);
     resize();
 
-    // HUD & UI elements
-    const scoreText = document.getElementById('scoreText');
-    const levelText = document.getElementById('levelText');
-    const bestText = document.getElementById('bestText');
-    const startScreen = document.getElementById('startScreen');
-    const gameOverScreen = document.getElementById('gameOverScreen');
-    const finalScore = document.getElementById('finalScore');
-    const finalLevel = document.getElementById('finalLevel');
-    const settingsModal = document.getElementById('settingsModal');
-    const soundToggle = document.getElementById('soundToggle');
-    const volumeSlider = document.getElementById('volumeSlider');
-    const volValue = document.getElementById('volValue');
-
-    // Audio & Settings (Offline Web Audio API)
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    let soundEnabled = true;
-    let gameVolume = 0.5;
-
-    soundToggle.addEventListener('change', (e) => {
-      soundEnabled = e.target.checked;
-    });
-
-    volumeSlider.addEventListener('input', (e) => {
-      gameVolume = parseFloat(e.target.value);
-      volValue.textContent = Math.round(gameVolume * 100) + '%';
-    });
-
-    function playSound(freq, duration, type = 'sine') {
-      if (!soundEnabled || gameVolume === 0) return;
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(gameVolume, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    }
-
-    // Game State
-    let score = 0;
-    let level = 1;
-    let highScore = parseInt(localStorage.getItem('redBallBest') || '0', 10);
-    let gameRunning = false;
-    let paused = false;
-    let animationId;
-
-    bestText.textContent = highScore;
-
-    // Player Basket
-    const paddle = {
-      width: 90,
-      height: 16,
-      x: canvas.width / 2 - 45,
-      y: canvas.height - 60
-    };
-
-    // Ball
-    const ball = {
-      x: canvas.width / 2,
-      y: -20,
-      radius: 16,
-      speed: 4
-    };
-
-    function resetBall() {
-      ball.x = Math.random() * (canvas.width - ball.radius * 2) + ball.radius;
-      ball.y = -ball.radius;
-      // Level increases speed
-      ball.speed = 4 + (level - 1) * 1.1;
-    }
-
-    function updateLevel() {
-      const newLevel = Math.floor(score / 10) + 1;
-      if (newLevel > level) {
-        level = newLevel;
-        levelText.textContent = level;
-        // Shrink paddle slightly on higher levels (min 55px)
-        paddle.width = Math.max(55, 90 - (level - 1) * 5);
-        playSound(880, 0.25, 'triangle'); // Level up sound
+    function getBasket() {
+      for (var i = 0; i < BASKETS.length; i++) {
+        if (BASKETS[i].id === equippedBasket) return BASKETS[i];
       }
+      return BASKETS[0];
+    }
+
+    function applyBasket() {
+      var b = getBasket();
+      paddle.width = Math.max(58, 92 + b.widthBonus - Math.min(30, (level - 1) * 0.3));
     }
 
     function startGame() {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      score = 0;
-      level = 1;
-      paddle.width = 90;
+      score = 0; level = 1; lives = 3;
+      items = []; spawnTimer = 0;
+      bonusActive = false; bonusFrames = 0; triggeredBonus = [];
+      applyBasket();
       paddle.x = canvas.width / 2 - paddle.width / 2;
-      paddle.y = canvas.height - 60;
-      scoreText.textContent = score;
-      levelText.textContent = level;
-      resetBall();
 
-      startScreen.classList.add('hidden');
-      gameOverScreen.classList.add('hidden');
-      settingsModal.classList.add('hidden');
+      document.getElementById('scoreText').textContent = score;
+      document.getElementById('levelText').textContent = level;
+      document.getElementById('livesText').textContent = '❤️❤️❤️';
+      document.getElementById('bonusBanner').classList.add('hidden');
+      document.getElementById('pauseBtn').textContent = '⏸️';
+
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      document.getElementById('shopModal').classList.add('hidden');
+      document.getElementById('settingsModal').classList.add('hidden');
+
       gameRunning = true;
       paused = false;
+      if (animId) cancelAnimationFrame(animId);
+      startBGM();
+      loop();
+    }
 
-      cancelAnimationFrame(animationId);
-      gameLoop();
+    function togglePause() {
+      if (!gameRunning) return;
+      paused = !paused;
+      document.getElementById('pauseBtn').textContent = paused ? '▶️' : '⏸️';
+      if (paused) stopBGM();
+      else { startBGM(); loop(); }
+    }
+
+    function reviveGame() {
+      if (diamonds < 1) return;
+      diamonds -= 1;
+      lives = 2;
+      items = [];
+      saveData();
+      document.getElementById('livesText').textContent = '❤️❤️';
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      gameRunning = true; paused = false;
+      startBGM();
+      loop();
+    }
+
+    function goHome() {
+      gameRunning = false; paused = false; bonusActive = false;
+      if (animId) cancelAnimationFrame(animId);
+      stopBGM();
+      document.getElementById('bonusBanner').classList.add('hidden');
+      document.getElementById('shopModal').classList.add('hidden');
+      document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+    }
+
+    function openShop() {
+      if (gameRunning) {
+        paused = true;
+        document.getElementById('pauseBtn').textContent = '▶️';
+        stopBGM();
+      }
+      renderShop();
+      document.getElementById('shopModal').classList.remove('hidden');
+    }
+
+    function closeShop() {
+      document.getElementById('shopModal').classList.add('hidden');
+      if (gameRunning) {
+        paused = false;
+        document.getElementById('pauseBtn').textContent = '⏸️';
+        startBGM();
+        loop();
+      }
     }
 
     function openSettings() {
-      if (gameRunning) paused = true;
-      settingsModal.classList.remove('hidden');
+      if (gameRunning) {
+        paused = true;
+        document.getElementById('pauseBtn').textContent = '▶️';
+        stopBGM();
+      }
+      document.getElementById('settingsModal').classList.remove('hidden');
     }
 
     function closeSettings() {
-      settingsModal.classList.add('hidden');
+      soundEnabled = document.getElementById('soundToggle').checked;
+      musicEnabled = document.getElementById('musicToggle').checked;
+      gameVolume = parseFloat(document.getElementById('volumeSlider').value);
+      vibeEnabled = document.getElementById('vibeToggle').checked;
+      document.getElementById('volValue').textContent = Math.round(gameVolume * 100) + '%';
+      document.getElementById('settingsModal').classList.add('hidden');
       if (gameRunning) {
         paused = false;
-        gameLoop();
+        document.getElementById('pauseBtn').textContent = '⏸️';
+        if (musicEnabled && soundEnabled) startBGM(); else stopBGM();
+        loop();
       }
     }
 
-    function endGame() {
-      gameRunning = false;
-      playSound(180, 0.45, 'sawtooth'); // Game over sound
-      if (score > highScore) {
-        highScore = score;
-        localStorage.setItem('redBallBest', highScore);
-        bestText.textContent = highScore;
+    function resetAllData() {
+      if (confirm('Ellam reset pannalama?')) {
+        coins = 0; diamonds = 0; highScore = 0;
+        unlockedBaskets = ['classic']; equippedBasket = 'classic';
+        saveData(); applyBasket(); goHome();
       }
-      finalScore.textContent = score;
-      finalLevel.textContent = level;
-      gameOverScreen.classList.remove('hidden');
     }
 
-    // Touch & Mouse Controls
-    function movePaddle(clientX) {
+    function renderShop() {
+      updateUI();
+      var list = document.getElementById('shopList');
+      list.innerHTML = '';
+      for (var i = 0; i < BASKETS.length; i++) {
+        (function(b) {
+          var owned = unlockedBaskets.indexOf(b.id) !== -1;
+          var eq = equippedBasket === b.id;
+          var row = document.createElement('div');
+          row.className = 'shop-item' + (b.vip ? ' vip' : '');
+          var swColor = b.color === 'rainbow' ? 'linear-gradient(90deg,red,yellow,lime,cyan,violet)' : b.color;
+          var label = eq ? 'Equipped' : (owned ? 'Use' : (b.costType === 'diamond' ? '💎 ' + b.cost : '🪙 ' + b.cost));
+          var bg = eq ? '#22c55e' : (owned ? '#3b82f6' : (b.costType === 'diamond' ? '#06b6d4' : '#eab308'));
+          var tc = (eq || owned) ? '#fff' : '#0f172a';
+          row.innerHTML = '<div class="shop-info"><span class="swatch" style="background:' + swColor + '"></span><div><div style="font-size:13px;font-weight:bold;">' + b.name + (b.vip ? ' <span style="color:#eab308;">VIP</span>' : '') + '</div><div style="font-size:11px;color:#94a3b8;">Size +' + b.widthBonus + 'px</div></div></div>';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.style.background = bg;
+          btn.style.color = tc;
+          btn.textContent = label;
+          btn.onclick = function() {
+            if (owned) {
+              equippedBasket = b.id;
+            } else if (b.costType === 'coin' && coins >= b.cost) {
+              coins -= b.cost; unlockedBaskets.push(b.id); equippedBasket = b.id;
+            } else if (b.costType === 'diamond' && diamonds >= b.cost) {
+              diamonds -= b.cost; unlockedBaskets.push(b.id); equippedBasket = b.id;
+            } else {
+              playSound(180, 0.15); return;
+            }
+            playSound(750, 0.15);
+            applyBasket(); saveData(); renderShop();
+          };
+          row.appendChild(btn);
+          list.appendChild(row);
+        })(BASKETS[i]);
+      }
+    }
+
+    function movePaddle(x) {
       if (!gameRunning || paused) return;
-      paddle.x = clientX - paddle.width / 2;
+      paddle.x = x - paddle.width / 2;
       if (paddle.x < 0) paddle.x = 0;
       if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
     }
+    canvas.addEventListener('touchmove', function(e) { if (e.touches[0]) movePaddle(e.touches[0].clientX); }, { passive: true });
+    canvas.addEventListener('mousemove'
+    function spawnItem() {
+      var r = Math.random();
+      var type = 'red';
+      if (bonusActive) {
+        type = r < 0.25 ? 'diamond' : 'gold';
+      } else {
+        if (r < 0.15) type = 'bomb';
+        else if (r < 0.25) type = 'diamond';
+        else if (r < 0.45) type = 'gold';
+      }
+      var rad = type === 'diamond' ? 14 : 16;
+      items.push({
+        type: type,
+        x: Math.random() * (canvas.width - rad * 2) + rad,
+        y: -rad,
+        radius: rad,
+        speed: 3.5 + Math.min(7, (level - 1) * 0.05) + Math.random()
+      });
+    }
 
-    canvas.addEventListener('touchmove', (e) => {
-      movePaddle(e.touches[0].clientX);
-    }, { passive: true });
+    function drawPaddle() {
+      var b = getBasket();
+      var x = paddle.x, y = paddle.y, w = paddle.width, h = paddle.height;
+      ctx.save();
 
-    canvas.addEventListener('mousemove', (e) => {
-      movePaddle(e.clientX);
-    });
+      if (b.style === 'cup') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w, y);
+        ctx.lineTo(x + w - 12, y + h + 8);
+        ctx.lineTo(x + 12, y + h + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y + 6, 7, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + w, y + 6, 7, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.stroke();
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('🏆', x + w / 2, y + h + 4);
+      } else if (b.style === 'mech') {
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+        ctx.fillRect(x, y, w, h + 4);
+        ctx.strokeRect(x, y, w, h + 4);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(x - 6, y + 2, 6, h);
+        ctx.fillRect(x + w, y + 2, 6, h);
+        ctx.shadowBlur = 0;
+        ctx.font = '13px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('🤖', x + w / 2, y + h + 2);
+      } else if (b.style === 'dragon') {
+        var dg = ctx.createLinearGradient(x, y, x + w, y);
+        dg.addColorStop(0, '#dc2626');
+        dg.addColorStop(0.5, '#f97316');
+        dg.addColorStop(1, '#facc15');
+        ctx.fillStyle = dg;
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(x - 10, y + 4);
+        ctx.lineTo(x + w + 10, y + 4);
+        ctx.lineTo(x + w - 4, y + h + 8);
+        ctx.lineTo(x + 4, y + h + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('🐉', x + w / 2, y + h + 4);
+      } else if (b.color === 'rainbow') {
+        var g = ctx.createLinearGradient(x, y, x + w, y);
+        g.addColorStop(0, '#ef4444');
+        g.addColorStop(0.5, '#22c55e');
+        g.addColorStop(1, '#3b82f6');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+      } else {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(x, y, w, h);
+      }
 
-    function draw() {
+      ctx.restore();
+    }
+
+    function loop() {
+      if (!gameRunning || paused) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw Red Ball
-      ctx.beginPath();
-      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-      const grad = ctx.createRadialGradient(ball.x - 5, ball.y - 5, 2, ball.x, ball.y, ball.radius);
-      grad.addColorStop(0, '#fca5a5');
-      grad.addColorStop(1, '#dc2626');
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.closePath();
-
-      // Draw Basket / Paddle
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, 8);
-      ctx.fill();
-      ctx.closePath();
-    }
-
-    function gameLoop() {
-      if (!gameRunning || paused) return;
-
-      ball.y += ball.speed;
-
-      // Catch check
-      if (
-        ball.y + ball.radius >= paddle.y &&
-        ball.y - ball.radius <= paddle.y + paddle.height &&
-        ball.x >= paddle.x - ball.radius / 2 &&
-        ball.x <= paddle.x + paddle.width + ball.radius / 2
-      ) {
-        score++;
-        scoreText.textContent = score;
-        playSound(600, 0.1, 'sine'); // Catch sound
-        updateLevel();
-        resetBall();
+      if (bonusActive) {
+        bonusFrames--;
+        document.getElementById('bonusTimer').textContent = Math.ceil(bonusFrames / 60);
+        if (bonusFrames <= 0) {
+          bonusActive = false;
+          document.getElementById('bonusBanner').classList.add('hidden');
+        }
       }
 
-      // Miss check (Game Over)
-      if (ball.y - ball.radius > canvas.height) {
-        endGame();
-        return;
+      spawnTimer++;
+      var rate = bonusActive ? 22 : Math.max(20, 60 - Math.floor((level - 1) * 0.2));
+      if (spawnTimer >= rate) { spawnItem(); spawnTimer = 0; }
+
+      for (var i = items.length - 1; i >= 0; i--) {
+        var it = items[i];
+        it.y += it.speed;
+
+        if (it.type === 'red') {
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(it.x, it.y, it.radius, 0, Math.PI * 2); ctx.fill();
+        } else if (it.type === 'gold') {
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(it.x, it.y, it.radius, 0, Math.PI * 2); ctx.fill();
+        } else if (it.type === 'diamond') {
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath();
+          ctx.moveTo(it.x, it.y - it.radius); ctx.lineTo(it.x + it.radius, it.y);
+          ctx.lineTo(it.x, it.y + it.radius); ctx.lineTo(it.x - it.radius, it.y);
+          ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(it.x, it.y, it.radius, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ef4444'; ctx.stroke();
+          ctx.font = '14px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💣', it.x, it.y + 1);
+        }
+
+        var hit = it.y + it.radius >= paddle.y && it.y - it.radius <= paddle.y + paddle.height &&
+                  it.x >= paddle.x - 8 && it.x <= paddle.x + paddle.width + 8;
+
+        if (hit) {
+          if (it.type === 'red') { score += 1; coins += 2; playSound(600, 0.08); }
+          else if (it.type === 'gold') { score += 5; coins += 10; playSound(880, 0.12); }
+          else if (it.type === 'diamond') { diamonds += 1; score += 3; playSound(1100, 0.15); }
+          else if (it.type === 'bomb') { lives--; vibrate(180); playSound(150, 0.25); }
+
+          document.getElementById('scoreText').textContent = score;
+          document.getElementById('livesText').textContent = '❤️'.repeat(Math.max(0, lives));
+          var newLv = Math.min(MAX_LEVEL, Math.floor(score / 10) + 1);
+          if (newLv > level) {
+            level = newLv;
+            document.getElementById('levelText').textContent = level;
+            applyBasket();
+            if (level % 10 === 0 && level < MAX_LEVEL && triggeredBonus.indexOf(level) === -1) {
+              triggeredBonus.push(level);
+              bonusActive = true; bonusFrames = 900; coins += 25; diamonds += 1;
+              items = items.filter(function(x) { return x.type !== 'bomb'; });
+              document.getElementById('bonusBanner').classList.remove('hidden');
+            }
+          }
+          saveData();
+          items.splice(i, 1);
+
+          if (score >= MAX_LEVEL * 10) {
+            gameRunning = false; stopBGM(); coins += 500; diamonds += 10; saveData();
+            document.getElementById('victoryScreen').classList.remove('hidden');
+            return;
+          }
+          if (lives <= 0) {
+            gameRunning = false; stopBGM(); if (score > highScore) highScore = score; saveData();
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalBest').textContent = highScore;
+            document.getElementById('finalLevel').textContent = level;
+            if (diamonds >= 1) document.getElementById('reviveBtn').classList.remove('hidden');
+            else document.getElementById('reviveBtn').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+            return;
+          }
+        } else if (it.y - it.radius > canvas.height) {
+          if (it.type === 'red') {
+            lives--; vibrate(100);
+            document.getElementById('livesText').textContent = '❤️'.repeat(Math.max(0, lives));
+          }
+          items.splice(i, 1);
+          if (lives <= 0) {
+            gameRunning = false; stopBGM(); if (score > highScore) highScore = score; saveData();
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalBest').textContent = highScore;
+            document.getElementById('finalLevel').textContent = level;
+            if (diamonds >= 1) document.getElementById('reviveBtn').classList.remove('hidden');
+            else document.getElementById('reviveBtn').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+            return;
+          }
+        }
       }
 
-      draw();
-      animationId = requestAnimationFrame(gameLoop);
+      drawPaddle();
+      animId = requestAnimationFrame(loop);
     }
 
-    // Initial background draw
-    draw();
+    updateUI();
+    drawPaddle();
   </script>
 </body>
 </html>
